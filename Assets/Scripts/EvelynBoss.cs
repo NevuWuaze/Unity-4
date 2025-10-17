@@ -6,6 +6,7 @@ public class EvelynBoss : MonoBehaviour
 {
     // Live2D Model Reference (Cubism)
     public GameObject live2DModel;
+    private Live2DManager live2DManager;
 
     // Expression states
     public enum ExpressionState { Calm, Anxious, Desperate, Broken, Victory, Defeat }
@@ -63,6 +64,7 @@ public class EvelynBoss : MonoBehaviour
     void Start()
     {
         InitializeAttackPatterns();
+        live2DManager = GetComponent<Live2DManager>();
     }
 
     public void Initialize()
@@ -119,7 +121,11 @@ public class EvelynBoss : MonoBehaviour
         yield return StartCoroutine(ExecuteAttack(selectedAttack, phase));
 
         // Update expression based on mental health
-        UpdateExpression(BattleManager.BattlePhase.Phase1); // This should come from BattleManager
+        BattleManager battleManager = FindObjectOfType<BattleManager>();
+        if (battleManager != null)
+        {
+            UpdateExpression(battleManager.evelynMentalHealth);
+        }
     }
 
     IEnumerator ExecuteAttack(string attackName, BattleManager.BattlePhase phase)
@@ -174,7 +180,9 @@ public class EvelynBoss : MonoBehaviour
             if (diceProjectile != null)
             {
                 GameObject dice = Instantiate(diceProjectile, transform.position, Quaternion.identity);
-                // Add movement logic here
+                // Set direction towards player
+                Vector2 direction = (FindObjectOfType<Player>().transform.position - transform.position).normalized;
+                dice.GetComponent<Projectile>().direction = direction;
             }
             yield return new WaitForSeconds(0.3f);
         }
@@ -340,14 +348,21 @@ public class EvelynBoss : MonoBehaviour
 
     void UpdateLive2DExpression()
     {
-        // This would integrate with Live2D Cubism SDK
-        // For now, we'll use Unity's Animator or custom expression system
-        if (live2DModel != null)
+        // Use Live2DManager for advanced Live2D Cubism integration
+        if (live2DManager != null)
         {
-            Animator animator = live2DModel.GetComponent<Animator>();
-            if (animator != null)
+            live2DManager.UpdateExpression(currentExpression);
+        }
+        else
+        {
+            // Fallback to basic Animator system
+            if (live2DModel != null)
             {
-                animator.SetInteger("Expression", (int)currentExpression);
+                Animator animator = live2DModel.GetComponent<Animator>();
+                if (animator != null)
+                {
+                    animator.SetInteger("Expression", (int)currentExpression);
+                }
             }
         }
     }
@@ -369,7 +384,13 @@ public class EvelynBoss : MonoBehaviour
     public void OnPlayerAttack()
     {
         // Evelyn heals slightly when player takes damage (feeds on suffering)
-        // This would be handled in BattleManager
+        BattleManager battleManager = FindObjectOfType<BattleManager>();
+        if (battleManager != null)
+        {
+            battleManager.evelynMentalHealth += 5;
+            battleManager.evelynMentalHealth = Mathf.Min(battleManager.maxMentalHealth, battleManager.evelynMentalHealth);
+            battleManager.UpdateHealthUI();
+        }
     }
 
     public void OnPlayerDefeat(int deathCount)

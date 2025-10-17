@@ -32,6 +32,8 @@ public class BattleManager : MonoBehaviour
     // References
     public EvelynBoss evelynBoss;
     public MusicSync musicSync;
+    public Player player;
+    public Live2DManager live2DManager;
 
     // Battle UI
     public GameObject battleUI;
@@ -52,6 +54,12 @@ public class BattleManager : MonoBehaviour
         playerMentalHealth = maxMentalHealth;
         evelynMentalHealth = maxMentalHealth;
         UpdateHealthUI();
+
+        // Initialize player
+        if (player != null)
+        {
+            player.mentalHealth = maxMentalHealth;
+        }
 
         // Initialize Evelyn
         if (evelynBoss != null)
@@ -173,7 +181,10 @@ public class BattleManager : MonoBehaviour
         yield return StartCoroutine(AttackEvelyn(25));
 
         // Player becomes vulnerable for next few seconds
-        StartCoroutine(VulnerabilityPeriod(5f));
+        if (player != null)
+        {
+            player.SetVulnerable(true);
+        }
 
         yield return new WaitForSeconds(1f);
     }
@@ -193,6 +204,12 @@ public class BattleManager : MonoBehaviour
 
         playerMentalHealth += healAmount;
         playerMentalHealth = Mathf.Min(maxMentalHealth, playerMentalHealth);
+
+        // Update player script
+        if (player != null)
+        {
+            player.mentalHealth = playerMentalHealth;
+        }
 
         UpdateHealthUI();
 
@@ -296,6 +313,13 @@ public class BattleManager : MonoBehaviour
         {
             evelynHealthText.text = $"Evelyn's Mental Health: {evelynMentalHealth}/{maxMentalHealth}";
         }
+
+        // Update BattleUI if it exists
+        BattleUI battleUI = FindObjectOfType<BattleUI>();
+        if (battleUI != null)
+        {
+            battleUI.UpdateHealthBars(playerMentalHealth, evelynMentalHealth, maxMentalHealth);
+        }
     }
 
     void ShowCasinoMenu()
@@ -303,6 +327,13 @@ public class BattleManager : MonoBehaviour
         if (casinoMenu != null)
         {
             casinoMenu.SetActive(true);
+        }
+
+        // Also show BattleUI casino menu if it exists
+        BattleUI battleUI = FindObjectOfType<BattleUI>();
+        if (battleUI != null)
+        {
+            battleUI.ShowCasinoMenu();
         }
     }
 
@@ -312,6 +343,13 @@ public class BattleManager : MonoBehaviour
         if (casinoMenu != null)
         {
             casinoMenu.SetActive(false);
+        }
+
+        // Also hide BattleUI casino menu if it exists
+        BattleUI battleUI = FindObjectOfType<BattleUI>();
+        if (battleUI != null)
+        {
+            battleUI.HideCasinoMenu();
         }
     }
 }
